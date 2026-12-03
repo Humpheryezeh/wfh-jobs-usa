@@ -47,7 +47,7 @@ class JobListing {
     final local = dt.toLocal();
     final month = _months[local.month - 1];
     final day = local.day.toString().padLeft(2, '0');
-    return '$month $day, ${local.year}';
+    return '$month $day,${local.year}';
   }
 
   String get postedDateFormatted {
@@ -62,7 +62,7 @@ class JobListing {
 
   bool get isEntryFriendly {
     final haystack =
-        '${title.toLowerCase()} ${seniority.toLowerCase()} ${categories.join(' ').toLowerCase()}';
+        '${title.toLowerCase()} ${seniority.toLowerCase()}${categories.join(' ').toLowerCase()}';
     return haystack.contains('entry') ||
         haystack.contains('junior') ||
         haystack.contains('no experience') ||
@@ -89,11 +89,12 @@ class JobListing {
   }
 
   String get cleanDescription {
-    var text = description
+    return description
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
         .replaceAll(
-            RegExp(r'</p>|</div>|</li>|</h[1-6]>|</tr>', caseSensitive: false),
-            '\n')
+          RegExp(r'</p>|</div>|</li>|</h[1-6]>|</tr>', caseSensitive: false),
+          '\n',
+        )
         .replaceAll(RegExp(r'<[^>]*>'), '')
         .replaceAll('&amp;', '&')
         .replaceAll('&lt;', '<')
@@ -103,14 +104,19 @@ class JobListing {
         .replaceAll('&apos;', "'")
         .replaceAll('&nbsp;', ' ')
         .replaceAll(
-            RegExp(r'Originally posted on Himalayas.*',
-                caseSensitive: false, dotAll: true),
-            '')
+          RegExp(
+            r'Originally posted on Himalayas.*',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          '',
+        )
         .replaceAll(
-            RegExp(r'Source:\s*Himalayas.*', caseSensitive: false), '')
+          RegExp(r'Source:\s*Himalayas.*', caseSensitive: false),
+          '',
+        )
         .replaceAll(RegExp(r'\n{3,}'), '\n\n')
         .trim();
-    return text;
   }
 
   String get salaryText {
@@ -123,7 +129,7 @@ class JobListing {
         ? ' / ${salaryPeriod!}'
         : '';
     if (minSalary != null && maxSalary != null && minSalary != maxSalary) {
-      return '$code ${_formatNum(minSalary!)} - ${_formatNum(maxSalary!)}$suffix';
+      return '$code${_formatNum(minSalary!)} - ${_formatNum(maxSalary!)}$suffix';
     }
     return '$code ${_formatNum(minSalary ?? maxSalary!)}$suffix';
   }
@@ -153,7 +159,7 @@ class JobListing {
             .where((e) => e.isNotEmpty)
             .toList();
       }
-      return [];
+      return <String>[];
     }
 
     String seniorityText = '';
