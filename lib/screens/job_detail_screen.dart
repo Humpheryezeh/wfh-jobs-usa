@@ -48,14 +48,21 @@ class JobDetailScreen extends StatelessWidget {
           IconButton(
             icon: Icon(
               isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              color: isSaved ? scheme.primary : null,
             ),
             onPressed: onToggleSave,
           ),
         ],
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            border: Border(
+              top: BorderSide(color: scheme.outlineVariant),
+            ),
+          ),
           child: FilledButton.icon(
             onPressed: () => _applyNow(context),
             icon: const Icon(Icons.open_in_new_rounded),
@@ -74,28 +81,71 @@ class JobDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    job.sourceName,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                if (job.isEntryFriendly) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Entry-Friendly',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
             Text(
               job.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 21,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 height: 1.25,
+                color: scheme.onSurface,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               '${job.companyName}  •  ${job.employmentType}  •  ${job.salaryText}',
-              style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 13.5,
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                color: scheme.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.5),
-                ),
+                border: Border.all(color: scheme.outlineVariant),
               ),
               child: Row(
                 children: [
@@ -114,9 +164,10 @@ class JobDetailScreen extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           job.deadlineFormatted,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
                           ),
                         ),
                       ],
@@ -143,9 +194,10 @@ class JobDetailScreen extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           job.postedDateFormatted,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
                           ),
                         ),
                       ],
@@ -154,17 +206,25 @@ class JobDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            const Text(
+            const SizedBox(height: 20),
+            Text(
               'Job Description',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               job.cleanDescription.isEmpty
                   ? 'Tap "Apply on Employer Site" below to view full role details.'
                   : job.cleanDescription,
-              style: const TextStyle(fontSize: 14.5, height: 1.55),
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.55,
+                color: scheme.onSurface,
+              ),
             ),
             const SizedBox(height: 24),
           ],
