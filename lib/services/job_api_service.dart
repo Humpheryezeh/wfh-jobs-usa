@@ -7,6 +7,7 @@ class JobApiService {
   static const Duration _timeout = Duration(seconds: 12);
   static const String _savedIdsKey = 'saved_job_ids';
   static const String _savedJobsKey = 'saved_jobs_cache';
+  static const String _appliedIdsKey = 'applied_job_ids';
 
   Future<List<JobListing>> fetchJobs({String? query}) async {
     return fetchUsRemoteJobs(query: query);
@@ -161,5 +162,24 @@ class JobApiService {
       _savedJobsKey,
       jsonEncode(savedJobs.map((e) => e.toJson()).toList()),
     );
+  }
+
+  Future<Set<String>> getAppliedJobIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = prefs.getStringList(_appliedIdsKey) ?? const <String>[];
+    return ids.toSet();
+  }
+
+  Future<void> toggleAppliedJob(String jobId) async {
+    if (jobId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final ids =
+        (prefs.getStringList(_appliedIdsKey) ?? const <String>[]).toList();
+    if (ids.contains(jobId)) {
+      ids.removeWhere((id) => id == jobId);
+    } else {
+      ids.add(jobId);
+    }
+    await prefs.setStringList(_appliedIdsKey, ids);
   }
 }
