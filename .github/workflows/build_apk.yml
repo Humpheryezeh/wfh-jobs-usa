@@ -32,7 +32,9 @@ jobs:
         run: flutter pub get
 
       - name: Convert icon to PNG
-        run: convert assets/icon/app_icon.jpg -resize 1024x1024 PNG32:assets/icon/app_icon.png
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          convert assets/icon/app_icon.jpg -resize 1024x1024 PNG32:assets/icon/app_icon.png
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
