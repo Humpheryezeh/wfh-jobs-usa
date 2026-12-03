@@ -15,21 +15,35 @@ class JobCard extends StatelessWidget {
     required this.onToggleSave,
   });
 
+  String _locationLabel() {
+    if (job.locationRestrictions.isEmpty) return 'United States (Remote)';
+    final hasUs = job.locationRestrictions.any((loc) {
+      final l = loc.toLowerCase().trim();
+      return l == 'us' || l == 'usa' || l.contains('united states');
+    });
+    if (hasUs) {
+      final others = job.locationRestrictions.length - 1;
+      return others > 0 ? 'United States +$others' : 'United States';
+    }
+    return job.locationRestrictions.take(2).join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final locationLabel = job.locationRestrictions.isEmpty
-        ? 'USA Remote'
-        : job.locationRestrictions.take(2).join(', ');
-    final levelLabel =
-        job.seniority.isEmpty ? job.employmentType : job.seniority.first;
+    final scheme = Theme.of(context).colorScheme;
+    final initial =
+        job.companyName.isNotEmpty ? job.companyName[0].toUpperCase() : 'W';
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.65)),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -38,25 +52,46 @@ class JobCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           job.title,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.25,
+                          ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           job.companyName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade700,
+                            fontSize: 13.5,
+                            color: scheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -65,30 +100,40 @@ class JobCard extends StatelessWidget {
                   ),
                   IconButton(
                     icon: Icon(
-                      isSaved ? Icons.bookmark : Icons.bookmark_border,
-                      color: isSaved ? Colors.teal.shade700 : Colors.grey.shade600,
+                      isSaved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: isSaved
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
                     ),
                     onPressed: onToggleSave,
-                    tooltip: isSaved ? 'Remove from saved' : 'Save job',
+                    visualDensity: VisualDensity.compact,
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               Wrap(
-                spacing: 8,
+                spacing: 6,
                 runSpacing: 6,
                 children: [
-                  _TagChip(
+                  _MetaPill(
                     icon: Icons.location_on_outlined,
-                    label: locationLabel,
+                    label: _locationLabel(),
+                    highlight: true,
                   ),
-                  _TagChip(
-                    icon: Icons.work_outline,
-                    label: levelLabel,
-                  ),
-                  _TagChip(
+                  if (job.isEntryFriendly)
+                    const _MetaPill(
+                      icon: Icons.star_outline_rounded,
+                      label: 'Entry-Friendly',
+                    ),
+                  _MetaPill(
                     icon: Icons.payments_outlined,
-                    label: job.formattedSalary,
+                    label: job.salaryText,
+                  ),
+                  _MetaPill(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Posted: ${job.postedDateFormatted}',
                   ),
                 ],
               ),
@@ -100,34 +145,42 @@ class JobCard extends StatelessWidget {
   }
 }
 
-class _TagChip extends StatelessWidget {
+class _MetaPill extends StatelessWidget {
   final IconData icon;
   final String label;
+  final bool highlight;
 
-  const _TagChip({required this.icon, required this.label});
+  const _MetaPill({
+    required this.icon,
+    required this.label,
+    this.highlight = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = highlight
+        ? scheme.primary.withValues(alpha: 0.12)
+        : scheme.surfaceContainerHighest.withValues(alpha: 0.55);
+    final fg = highlight ? scheme.primary : scheme.onSurfaceVariant;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.teal.withOpacity(0.08),
+        color: bg,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: Colors.teal.shade800),
+          Icon(icon, size: 13.5, color: fg),
           const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.teal.shade900,
-                fontWeight: FontWeight.w500,
-              ),
-              overflow: TextOverflow.ellipsis,
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: highlight ? FontWeight.w600 : FontWeight.w500,
+              color: fg,
             ),
           ),
         ],
