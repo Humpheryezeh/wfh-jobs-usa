@@ -31,6 +31,12 @@ jobs:
       - name: Get Flutter packages
         run: flutter pub get
 
+      - name: Convert icon to PNG
+        run: convert assets/icon/app_icon.jpg -resize 1024x1024 PNG32:assets/icon/app_icon.png
+
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
+
       - name: Build Debug APK
         run: flutter build apk --debug
 
