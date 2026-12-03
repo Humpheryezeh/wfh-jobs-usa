@@ -103,9 +103,8 @@ class JobCard extends StatelessWidget {
                       isSaved
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_border_rounded,
-                      color: isSaved
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
+                      color:
+                          isSaved ? scheme.primary : scheme.onSurfaceVariant,
                     ),
                     onPressed: onToggleSave,
                     visualDensity: VisualDensity.compact,
