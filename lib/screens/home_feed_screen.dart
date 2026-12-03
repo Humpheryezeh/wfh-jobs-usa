@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../main.dart';
 import '../models/job_listing.dart';
 import '../services/job_api_service.dart';
 import '../widgets/job_card.dart';
@@ -20,6 +21,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     'Content',
     'Sales / SDR',
   ];
+
+  static const Set<String> _redundantSearchWords = {
+    'us',
+    'usa',
+    'united',
+    'states',
+    'remote',
+    'remotely',
+    'work',
+    'from',
+    'home',
+    'job',
+    'jobs',
+  };
 
   final JobApiService _apiService = JobApiService();
   final TextEditingController _searchController = TextEditingController();
@@ -44,6 +59,17 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     super.dispose();
   }
 
+  String _cleanSearchQuery(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '';
+    final tokens = raw
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\s-]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty && !_redundantSearchWords.contains(word))
+        .toList();
+    return tokens.join(' ').trim();
+  }
+
   Future<void> _initLoad() async {
     final ids = await _apiService.getSavedJobIds();
     if (mounted) {
@@ -57,8 +83,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       _loading = true;
       _errorText = null;
     });
+    final cleaned = _cleanSearchQuery(query);
     try {
-      final jobs = await _apiService.fetchJobs(query: query);
+      final jobs = await _apiService.fetchJobs(
+        query: cleaned.isEmpty ? null : cleaned,
+      );
       if (!mounted) return;
       setState(() {
         _allJobs = jobs;
@@ -140,12 +169,33 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final visible = _visibleJobs;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Entry Remote Jobs USA'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('EntryPath Remote Jobs'),
+            Text(
+              'US Entry-Level Roles',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
         actions: [
+          IconButton(
+            icon: Icon(
+              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            ),
+            tooltip: isDark ? 'Light Mode' : 'Dark Mode',
+            onPressed: () => ThemeController.toggle(context),
+          ),
           IconButton(
             icon: const Icon(Icons.bookmarks_outlined),
             tooltip: 'Saved Jobs',
@@ -177,8 +227,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               textInputAction: TextInputAction.search,
               onSubmitted: (value) => _loadJobs(query: value),
               decoration: InputDecoration(
-                hintText:
-                    'Search remote roles (e.g. support, data, assistant)...',
+                hintText: 'Search by role or skill (e.g. support, data, admin)...',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
@@ -213,7 +262,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
