@@ -1,9 +1,16 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/job_listing.dart';
 
 class JobApiService {
   static const Duration _timeout = Duration(seconds: 12);
+  static const String _savedIdsKey = 'saved_job_ids';
+  static const String _savedJobsKey = 'saved_jobs_cache';
+
+  Future<List<JobListing>> fetchJobs({String? query}) async {
+    return fetchUsRemoteJobs(query: query);
+  }
 
   Future<List<JobListing>> fetchUsRemoteJobs({String? query}) async {
     final trimmedQuery = query?.trim() ?? '';
@@ -52,15 +59,22 @@ class JobApiService {
       final response = await http.get(uri).timeout(_timeout);
       if (response.statusCode != 200) return [];
       final decoded = jsonDecode(response.body);
-      final rawList =
-          decoded is Map<String, dynamic> ? decoded['jobs'] : null;
+      if (decoded is! Map) return [];
+      final rawList = decoded['jobs'];
       if (rawList is! List) return [];
-      return rawList
-          .whereType>()
-          .map((item) =>
-              JobListing.fromJson({...item, 'sourceName': 'Himalayas'}))
-          .where((job) => job.applicationLink.isNotEmpty)
-          .toList();
+
+      final parsed = <JobListing>[];
+      for (final entry in rawList) {
+        if (entry is Map) {
+          final map = Map<String, dynamic>.from(entry);
+          map['sourceName'] = 'Himalayas';
+          final job = JobListing.fromJson(map);
+          if (job.applicationLink.isNotEmpty) {
+            parsed.add(job);
+          }
+        }
+      }
+      return parsed;
     } catch (_) {
       return [];
     }
@@ -71,16 +85,73 @@ class JobApiService {
       final response = await http.get(uri).timeout(_timeout);
       if (response.statusCode != 200) return [];
       final decoded = jsonDecode(response.body);
-      final rawList =
-          decoded is Map<String, dynamic> ? decoded['jobs'] : null;
+      if (decoded is! Map) return [];
+      final rawList = decoded['jobs'];
       if (rawList is! List) return [];
-      return rawList
-          .whereType>()
-          .map((item) => JobListing.fromJson({...item, 'sourceName': 'Jobicy'}))
-          .where((job) => job.applicationLink.isNotEmpty)
-          .toList();
+
+      final parsed = <JobListing>[];
+      for (final entry in rawList) {
+        if (entry is Map) {
+          final map = Map<String, dynamic>.from(entry);
+          map['sourceName'] = 'Jobicy';
+          final job = JobListing.fromJson(map);
+          if (job.applicationLink.isNotEmpty) {
+            parsed.add(job);
+          }
+        }
+      }
+      return parsed;
     } catch (_) {
       return [];
     }
+  }
+
+  Future<Set<String>> getSavedJobIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = prefs.getStringList(_savedIdsKey) ?? const <String>[];
+    return ids.toSet();
+  }
+
+  Future<List<JobListing>> getSavedJobs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_savedJobsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      final jobs = <JobListing>[];
+      for (final item in decoded) {
+        if (item is Map) {
+          jobs.add(JobListing.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+      return jobs;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> toggleSaveJob(JobListing job) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = (prefs.getStringList(_savedIdsKey) ?? <String>[]).toList();
+    final savedJobs = await getSavedJobs();
+
+    final exists = ids.contains(job.guid);
+    if (exists) {
+      ids.removeWhere((id) => id == job.guid);
+      savedJobs.removeWhere((item) => item.guid == job.guid);
+    } else {
+      if (job.guid.isNotEmpty) {
+        ids.add(job.guid);
+      }
+      savedJobs.removeWhere((item) => item.guid == job.guid);
+      savedJobs.insert(0, job);
+    }
+
+    await prefs.setStringList(_savedIdsKey, ids);
+    await prefs.setString(
+      _savedJobsKey,
+      jsonEncode(savedJobs.map((e) => e.toJson()).toList()),
+    );
   }
 }
