@@ -39,12 +39,16 @@ class JobDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(job.companyName,
-            maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          job.companyName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             icon: Icon(
-                isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+              isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            ),
             onPressed: onToggleSave,
           ),
         ],
@@ -59,7 +63,8 @@ class JobDetailScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
         ),
@@ -72,7 +77,10 @@ class JobDetailScreen extends StatelessWidget {
             Text(
               job.title,
               style: const TextStyle(
-                  fontSize: 21, fontWeight: FontWeight.bold, height: 1.25),
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+                height: 1.25,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
@@ -86,7 +94,8 @@ class JobDetailScreen extends StatelessWidget {
                 color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.5)),
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
               ),
               child: Row(
                 children: [
@@ -106,7 +115,9 @@ class JobDetailScreen extends StatelessWidget {
                         Text(
                           job.deadlineFormatted,
                           style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w600),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
@@ -133,7 +144,9 @@ class JobDetailScreen extends StatelessWidget {
                         Text(
                           job.postedDateFormatted,
                           style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w600),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
