@@ -5,11 +5,15 @@ import '../widgets/job_card.dart';
 import 'job_detail_screen.dart';
 
 class SavedJobsScreen extends StatefulWidget {
-  final VoidCallback onSavedChanged;
+  final JobApiService apiService;
+  final Set<String> savedIds;
+  final Future<void> Function(JobListing job) onToggleSave;
 
   const SavedJobsScreen({
     super.key,
-    required this.onSavedChanged,
+    required this.apiService,
+    required this.savedIds,
+    required this.onToggleSave,
   });
 
   @override
@@ -17,85 +21,74 @@ class SavedJobsScreen extends StatefulWidget {
 }
 
 class _SavedJobsScreenState extends State<SavedJobsScreen> {
-  final JobApiService _apiService = JobApiService();
-  List<JobListing> _savedJobs = [];
-  bool _isLoading = true;
+  List<JobListing> _savedJobs = <JobListing>[];
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedJobs();
+    _loadSaved();
   }
 
-  Future<void> _loadSavedJobs() async {
-    final jobs = await _apiService.getSavedJobs();
+  Future<void> _loadSaved() async {
+    setState(() => _loading = true);
+    final jobs = await widget.apiService.getSavedJobs();
     if (!mounted) return;
     setState(() {
       _savedJobs = jobs;
-      _isLoading = false;
+      _loading = false;
     });
   }
 
-  Future<void> _toggleSave(JobListing job) async {
-    await _apiService.toggleSaveJob(job);
-    widget.onSavedChanged();
-    await _loadSavedJobs();
+  Future<void> _handleToggle(JobListing job) async {
+    await widget.onToggleSave(job);
+    await _loadSaved();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_savedJobs.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.bookmark_border, size: 52, color: Colors.grey.shade500),
-              const SizedBox(height: 12),
-              const Text(
-                'No Saved Jobs Yet',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Tap the bookmark icon on any listing to save it here for quick access.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade700),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 16),
-      itemCount: _savedJobs.length,
-      itemBuilder: (context, index) {
-        final job = _savedJobs[index];
-        return JobCard(
-          job: job,
-          isSaved: true,
-          onToggleSave: () => _toggleSave(job),
-          onTap: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => JobDetailScreen(
-                  job: job,
-                  isSaved: true,
-                  onToggleSave: () => _toggleSave(job),
+    return Scaffold(
+      appBar: AppBar(title: const Text('Saved Jobs')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _savedJobs.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'No saved jobs yet. Tap the bookmark icon on any role to save it here.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadSaved,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: _savedJobs.length,
+                    itemBuilder: (context, index) {
+                      final job = _savedJobs[index];
+                      final isSaved = widget.savedIds.contains(job.guid);
+                      return JobCard(
+                        job: job,
+                        isSaved: isSaved,
+                        onToggleSave: () => _handleToggle(job),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => JobDetailScreen(
+                                job: job,
+                                isSaved: isSaved,
+                                onToggleSave: () => _handleToggle(job),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            );
-            await _loadSavedJobs();
-          },
-        );
-      },
     );
   }
 }
