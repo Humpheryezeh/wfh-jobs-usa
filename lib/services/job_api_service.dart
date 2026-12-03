@@ -15,18 +15,26 @@ class JobApiService {
   Future<List<JobListing>> fetchUsRemoteJobs({String? query}) async {
     final trimmedQuery = query?.trim() ?? '';
 
-    final himalayasUri = Uri.https('himalayas.app', '/jobs/api/search', {
+    final himalayasParams = <String, String>{
       'country': 'US',
       'sort': 'recent',
       'limit': '20',
-      if (trimmedQuery.isNotEmpty) 'q': trimmedQuery,
-    });
+    };
+    if (trimmedQuery.isNotEmpty) {
+      himalayasParams['q'] = trimmedQuery;
+    }
+    final himalayasUri =
+        Uri.https('himalayas.app', '/jobs/api/search', himalayasParams);
 
-    final jobicyUri = Uri.https('jobicy.com', '/api/v2/remote-jobs', {
+    final jobicyParams = <String, String>{
       'geo': 'usa',
       'count': '50',
-      if (trimmedQuery.isNotEmpty) 'tag': trimmedQuery,
-    });
+    };
+    if (trimmedQuery.isNotEmpty) {
+      jobicyParams['tag'] = trimmedQuery;
+    }
+    final jobicyUri =
+        Uri.https('jobicy.com', '/api/v2/remote-jobs', jobicyParams);
 
     final results = await Future.wait([
       _fetchHimalayas(himalayasUri),
@@ -57,11 +65,11 @@ class JobApiService {
   Future<List<JobListing>> _fetchHimalayas(Uri uri) async {
     try {
       final response = await http.get(uri).timeout(_timeout);
-      if (response.statusCode != 200) return [];
+      if (response.statusCode != 200) return <JobListing>[];
       final decoded = jsonDecode(response.body);
-      if (decoded is! Map) return [];
+      if (decoded is! Map) return <JobListing>[];
       final rawList = decoded['jobs'];
-      if (rawList is! List) return [];
+      if (rawList is! List) return <JobListing>[];
 
       final parsed = <JobListing>[];
       for (final entry in rawList) {
@@ -76,18 +84,18 @@ class JobApiService {
       }
       return parsed;
     } catch (_) {
-      return [];
+      return <JobListing>[];
     }
   }
 
   Future<List<JobListing>> _fetchJobicy(Uri uri) async {
     try {
       final response = await http.get(uri).timeout(_timeout);
-      if (response.statusCode != 200) return [];
+      if (response.statusCode != 200) return <JobListing>[];
       final decoded = jsonDecode(response.body);
-      if (decoded is! Map) return [];
+      if (decoded is! Map) return <JobListing>[];
       final rawList = decoded['jobs'];
-      if (rawList is! List) return [];
+      if (rawList is! List) return <JobListing>[];
 
       final parsed = <JobListing>[];
       for (final entry in rawList) {
@@ -102,7 +110,7 @@ class JobApiService {
       }
       return parsed;
     } catch (_) {
-      return [];
+      return <JobListing>[];
     }
   }
 
@@ -115,10 +123,10 @@ class JobApiService {
   Future<List<JobListing>> getSavedJobs() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_savedJobsKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) return <JobListing>[];
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
+      if (decoded is! List) return <JobListing>[];
       final jobs = <JobListing>[];
       for (final item in decoded) {
         if (item is Map) {
@@ -127,13 +135,13 @@ class JobApiService {
       }
       return jobs;
     } catch (_) {
-      return [];
+      return <JobListing>[];
     }
   }
 
   Future<void> toggleSaveJob(JobListing job) async {
     final prefs = await SharedPreferences.getInstance();
-    final ids = (prefs.getStringList(_savedIdsKey) ?? <String>[]).toList();
+    final ids = (prefs.getStringList(_savedIdsKey) ?? const <String>[]).toList();
     final savedJobs = await getSavedJobs();
 
     final exists = ids.contains(job.guid);
@@ -141,7 +149,7 @@ class JobApiService {
       ids.removeWhere((id) => id == job.guid);
       savedJobs.removeWhere((item) => item.guid == job.guid);
     } else {
-      if (job.guid.isNotEmpty) {
+      if (job.guid.isNotEmpty && !ids.contains(job.guid)) {
         ids.add(job.guid);
       }
       savedJobs.removeWhere((item) => item.guid == job.guid);
